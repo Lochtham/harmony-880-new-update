@@ -1,0 +1,12 @@
+# backups and builds hold their owner's setup: never commit them
+*.EZHex
+*.ezhex
+*.EZUp
+*.bin
+*.zip
+/my-*
+/*.json
+!/package.json
+/*.png
+node_modules/
+.DS_Store

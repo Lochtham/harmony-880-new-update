@@ -1,0 +1,43 @@
+{
+  "look": "night",
+  "splash": { "text": "Hello", "seconds": 2 },
+  "activities": [{ "name": "Watch TV", "icon": "tv", "from": "Watch TV" }],
+  "devices": [
+    {
+      "name": "Television",
+      "room": "Living room",
+      "icon": "tv",
+      "from": "TV",
+      "keys": {
+        "Vol +": { "device": "Amplifier", "key": "Vol +" },
+        "Vol -": { "device": "Amplifier", "key": "Vol -" },
+        "Clear": null
+      },
+      "pages": [
+        [
+          { "label": "On", "icon": "power", "send": { "button": "Power" } },
+          { "label": "Input", "icon": "input", "send": { "button": "Input" } },
+          { "label": "Menu", "icon": "menu", "send": { "key": "Menu" } },
+          null,
+          { "label": "CD", "icon": "disc", "send": { "device": "Amplifier", "button": "CD" } }
+        ]
+      ]
+    },
+    {
+      "name": "Lamp",
+      "room": "Bedroom",
+      "icon": "lamp",
+      "codes": {
+        "on": { "protocol": "NEC", "address": "04", "command": "08" },
+        "off": { "frequency": 38000, "timings": [9000, 4500, 562, 562, 562, 1687, 562], "repeat": false }
+      },
+      "keys": { "OK": { "code": "on" } },
+      "pages": [
+        [
+          { "label": "On", "icon": "power", "send": { "code": "on" } },
+          { "label": "Off", "icon": "standby", "send": { "code": "off" } }
+        ]
+      ]
+    }
+  ]
+}

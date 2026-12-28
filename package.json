@@ -1,0 +1,18 @@
+{
+  "name": "harmony-880-new-update",
+  "version": "0.1.0",
+  "private": true,
+  "description": "New screens, icons and buttons for the Logitech Harmony 880 remote, built from your own backup",
+  "type": "module",
+  "license": "GPL-3.0-or-later AND MIT AND OFL-1.1",
+  "engines": {
+    "node": ">=22.2"
+  },
+  "bin": {
+    "harmony880": "bin/harmony880.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "pictures": "node tools/readme-pictures.js"
+  }
+}
