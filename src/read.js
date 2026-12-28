@@ -278,7 +278,10 @@ export function readRemote(c) {
       for (const e of entries) activities.push({ name: label(screen, e.tag & 63), list: e.operand });
     }
   const mark = [...first.values()][0]?.mark;
-  return { devices, activities, menus, activityMenu: mode, settings, mark, text, commandOf };
+  // the real keys a device screen may use; the others belong to the remote itself
+  const own = devices.length ? c.mode(devices[0].mode).own : [];
+  const keyScans = own.filter((e) => e.tag >= 0x80).map((e) => e.tag & 63);
+  return { devices, activities, menus, activityMenu: mode, settings, mark, text, commandOf, keyScans };
 }
 
 /** The list the Devices key runs while no activity is on. */

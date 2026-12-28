@@ -455,7 +455,7 @@ export class Builder {
   }
   // ---- infrared
   addGroup(commands) {
-    // [{ period, once: [±µs], held?: [±µs], tail? }]
+    // [{ period, once: [±µs], held?: [±µs], second?: [±µs] }]
     const words = (seq) =>
       Uint8Array.from(
         [
@@ -481,8 +481,13 @@ export class Builder {
     if (commands.length > 255) throw new Error('Too many commands for one device.');
     const recs = commands.map((k) => {
       const lead = [-32767, -17233];
-      const once = this.alloc(words([...lead, ...k.once]), 'code'),
-        held = k.held?.length ? this.alloc(words(k.held), 'code') : 0;
+      const form = (once, held) => [
+        ...u24(this.alloc(words([...lead, ...once]), 'code')),
+        ...u24(held?.length ? this.alloc(words(held), 'code') : 0),
+        ...u24(0),
+      ];
+      // a second form is for codes that flip a bit on every press, and the remote takes the two in turns
+      const forms = [form(k.once, k.held), ...(k.second ? [form(k.second, k.held && k.second)] : [])];
       const at = this.top;
       this.fresh(
         Uint8Array.from([
@@ -491,12 +496,8 @@ export class Builder {
           ...u24(Math.floor(k.period / 2)),
           1,
           ...u24(at),
-          1,
-          ...u24(once),
-          ...u24(held),
-          0,
-          0,
-          0,
+          forms.length,
+          ...forms.flat(),
         ]),
         'code header',
       );
@@ -540,9 +541,9 @@ export function withHeader(header, blob) {
 /**
  * Builds a new configuration.
  * project: { look, splash?: { text, seconds }, devices, activities }, as layout.js makes it from a layout file.
- *   device:   { name, title, room, icon, codes?: [{ period, once, held }], keys: { scan: ref }, pages: [[button]] }
+ *   device:   { name, title, room, icon, codes?: [{ period, once, held, second }], keys: { scan: ref }, pages: [[button]] }
  *   button:   { label, icon, ref }, or null for an empty place
- *   ref:      { list } a command already on the remote, or { code } one of the device's own new codes
+ *   ref:      { list } a command already on the remote, or { dev, code } a new code of the device with that number
  *   activity: { name, room, icon, list }, empty when the activity menu should show the devices instead
  */
 export function build(file, project) {
@@ -571,9 +572,9 @@ export function build(file, project) {
   b.fresh(markBytes(), 'mark');
 
   // ---- one screen per device
+  const codes = project.devices.map((d) => (d.codes?.length ? b.addGroup(d.codes) : []));
+  const target = (ref) => ref && (ref.list !== undefined ? ref.list : codes[ref.dev][ref.code]);
   const rows = project.devices.map((d) => {
-    const own = d.codes?.length ? b.addGroup(d.codes) : [];
-    const target = (ref) => ref && (ref.list !== undefined ? ref.list : own[ref.code]);
     for (const k of Object.keys(d.keys || {}))
       if (!keyTags.includes(0x80 | +k)) throw new Error(`The ${KEY_NAMES[k]} key is used by the remote itself.`);
     const keys = keyTags.map((tag) => {

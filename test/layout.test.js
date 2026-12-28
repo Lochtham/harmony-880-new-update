@@ -62,7 +62,7 @@ test('a new device brings its own codes, and only the ones it uses', () => {
   };
   const { project } = resolveLayout({ devices: [lamp] }, remote, noFiles);
   assert.equal(project.devices[0].codes.length, 1);
-  assert.deepEqual(project.devices[0].pages[0][0].ref, { code: 0 });
+  assert.deepEqual(project.devices[0].pages[0][0].ref, { dev: 0, code: 0 });
 });
 test('every problem is named', () => {
   problem({ devices: [] }, /at least one/);

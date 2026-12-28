@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // PNG pictures of the screens, drawn from a finished configuration the way the remote draws them.
 import zlib from 'node:zlib';
-import { Config, H, toRGBA, W } from './config.js';
-import { readRemote } from './read.js';
+import { H, toRGBA, W } from './config.js';
+import { newScreens } from './screens.js';
 import { GLYPHS, ICONS, Screen, textWidth } from './ui.js';
-
-const MOMENT = { 0: 5, 1: 41, 2: 21, 4: 0, 9: 4 }; // Sunday 9:41 PM, battery nearly full
 
 /** An RGBA picture as PNG bytes. */
 export function png(rgba, w, h) {
@@ -49,27 +47,6 @@ export function sheet(screens, { columns = 4, scale = 2, gap = 16 } = {}) {
   return png(out, w, h);
 }
 
-/** Every new screen of a build: the start screen, the menus, then each device's pages. */
-export function newScreens(newFile, oldFile) {
-  const c = new Config(newFile);
-  const old = new Config(oldFile);
-  const { menus, activityMenu } = readRemote(old);
-  const count = c.modesAddr().length;
-  const added = Array.from({ length: count - old.modesAddr().length }, (_, i) => old.modesAddr().length + i);
-  const isSplash = (m) => c.mode(m).pages.length === 1 && !c.tagged(c.mode(m).pages[0].list).entries.length;
-  const splash =
-    added.length && isSplash(added.at(-1)) && c.mode(added.at(-1)).own.some((e) => e.tag === 0x81) ? [added.pop()] : [];
-  const programs = new Set();
-  const screens = [];
-  for (const m of [...splash, ...(activityMenu === undefined ? [] : [activityMenu]), menus[0], ...added])
-    for (const p of c.mode(m).pages) {
-      const { px } = c.renderPage(p.program, MOMENT);
-      if (programs.has(px.join())) continue; // the activity menu can be the device menu
-      programs.add(px.join());
-      screens.push(px);
-    }
-  return screens;
-}
 export const screenSheet = (newFile, oldFile) => sheet(newScreens(newFile, oldFile));
 
 /** All device icons and button icons with the names a layout file uses. */

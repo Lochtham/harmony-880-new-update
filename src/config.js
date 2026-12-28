@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Reads a Harmony 880 configuration. Written from the public reference of harmony-explorations (MIT, Danny Bloemendaal),
 // which also measured the key numbers below: https://github.com/dannybloe/harmony-explorations
-export const BASE = 0x20000,
-  W = 128,
-  H = 160;
+export const BASE = 0x20000; // where a configuration starts in the remote's memory
+export const W = 128;
+export const H = 160;
 export const KEY_NAMES = {
   5: 'L1',
   6: 'L2',

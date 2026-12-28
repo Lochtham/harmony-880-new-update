@@ -3,3 +3,5 @@ LICENSE
 LICENSES
 src/fonts.js
 *.md
+index.html
+web/page.html

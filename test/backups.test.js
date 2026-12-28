@@ -9,7 +9,7 @@ import { build } from '../src/build.js';
 import { check } from '../src/check.js';
 import { Config } from '../src/config.js';
 import { resolveLayout, starterLayout } from '../src/layout.js';
-import { newScreens } from '../src/pictures.js';
+import { newScreens } from '../src/screens.js';
 import { readRemote } from '../src/read.js';
 
 const folder = process.env.HARMONY_BACKUPS;
@@ -20,6 +20,7 @@ const newDevice = {
   codes: {
     on: { protocol: 'NEC', address: '04', command: '08' },
     off: { frequency: 36000, timings: [900, 450, 900, 70000], repeat: true },
+    dim: { protocol: 'RC6', address: '04', command: '0C' }, // two forms, sent in turns
   },
   keys: { OK: { code: 'on' } },
   pages: [
@@ -27,6 +28,7 @@ const newDevice = {
       { label: 'On', icon: 'power', send: { code: 'on' } },
       null,
       { label: 'Off', icon: 'standby', send: { code: 'off' } },
+      { label: 'Dim', icon: 'dot', send: { code: 'dim' } },
     ],
   ],
 };

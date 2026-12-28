@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Made by tools/build-page.js out of web/ and src/. Change those, not this file.
+
+Copyright (C) 2026 the Harmony 880 new look contributors. GPL-3.0-or-later: https://www.gnu.org/licenses/gpl-3.0.html
+It holds parts under these two licenses as well.
+
+{{LICENSES}}
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="{{POLICY}}" />
+    <title>Harmony 880: new screens for your remote</title>
+    <link rel="icon" href="data:," />
+    <style>
+{{STYLE}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Harmony 880</h1>
+      <p>Your backup stays on this computer. Nothing is uploaded.</p>
+    </header>
+    <nav aria-label="Steps">
+      <button type="button" id="step-1"><i>1</i>Open your backup</button>
+      <button type="button" id="step-2"><i>2</i>Make it yours</button>
+      <button type="button" id="step-3"><i>3</i>Get your file</button>
+    </nav>
+    <p id="note" role="status"></p>
+    <main id="main"><noscript>This page needs JavaScript.</noscript></main>
+    <script>
+{{SCRIPT}}
+    </script>
+  </body>
+</html>

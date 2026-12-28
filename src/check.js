@@ -4,6 +4,7 @@
 import { CALL, RUN, SEND, SHOW, TIMER } from './actions.js';
 import { BASE, Config } from './config.js';
 import { findStart, readRemote } from './read.js';
+import { drawButtons } from './ui.js';
 
 const FIRMWARE_COPY = 0x1d0000;
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -125,6 +126,7 @@ export function check(oldFile, newFile, project) {
   // ---- the new screens send what the layout says
   if (project) {
     const wrong = [];
+    const ugly = [];
     const sends = (c, i, depth = 0) =>
       c
         .list(i)
@@ -139,14 +141,18 @@ export function check(oldFile, newFile, project) {
         if (!e || !ref) return !!e === !!ref || wrong.push(where);
         const got = sends(b, e.operand);
         if (ref.list !== undefined) return equal(got, sends(a, ref.list)) || wrong.push(where);
-        const code = d.codes[ref.code];
+        const code = project.devices[ref.dev].codes[ref.code];
         const stored = got.length === 1 && got[0][0] >= groupsA.length && readCode(b, ...got[0]);
         const near = (x, y = []) => equal(join(x), join(y));
         return (
           (stored &&
             stored.period === code.period &&
+            stored.groups.length === (code.second ? 2 : 1) &&
             near(stored.groups[0][0], [-50000, ...code.once]) &&
-            near(stored.groups[0][1], code.held)) ||
+            near(stored.groups[0][1], code.held) &&
+            (!code.second ||
+              (near(stored.groups[1][0], [-50000, ...code.second]) &&
+                near(stored.groups[1][1], code.held && code.second)))) ||
           wrong.push(where)
         );
       };
@@ -154,9 +160,14 @@ export function check(oldFile, newFile, project) {
         if (e.tag >= 0x80) compare(`${d.name} key ${e.tag & 63}`, mode.own, e.tag & 63, d.keys[e.tag & 63]);
       d.pages.forEach((page, p) => {
         const entries = b.tagged(mode.pages[p].list).entries;
+        // below the clock, the remote has to show the very pixels that were drawn
+        const shows = b.renderPage(mode.pages[p].program, moments[1]).px;
+        const drawn = drawButtons(project.look, d.title || d.name, page, p + 1, d.pages.length).px;
+        if (!drawn.every((v, at) => at < 128 * 11 || v === shows[at])) ugly.push(`${d.name} page ${p + 1}`);
         scans.forEach((scan, k) => compare(`${d.name} page ${p + 1} button ${k + 1}`, entries, scan, page[k]?.ref));
       });
     });
+    add('every page of buttons looks as drawn', !ugly.length, ugly.slice(0, 5).join(', '));
     add('every key and button sends what the layout says', !wrong.length, wrong.slice(0, 5).join(', '));
   }
   return results;

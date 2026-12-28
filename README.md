@@ -1,179 +1,144 @@
-# Harmony 880 new look
+# Harmony 880, with new screens
 
-New screens, icons and buttons for the Logitech Harmony 880, made from your own backup. Logitech no longer runs the
-software for this remote, so this works without it.
+<img src="docs/images/real-remote.jpg" width="380" alt="A Harmony 880 remote showing a menu of devices with simple line icons">
 
-![Ten screens of the new look: a start screen, activities, devices and buttons, in white on black and black on white](docs/images/screens.png)
+*A real Harmony 880 running it.*
+
+I didn't want to add blocks of text and make this super hard. Just follow the steps, and it'll be super simple.
+
+You need a Harmony 880, its USB cable and a computer.
 
 > [!WARNING]
-> **This is experimental, and it's at your own risk.** So far it has run on one real Harmony 880. Writing to a remote can
-> go wrong, so make a backup first and keep it.
+> **This is experimental, and you use it at your own risk.** So far it has run on one real Harmony 880, from a
+> Mac. The Windows steps haven't been tried yet. Don't skip the backup in step 2, because it's your way back.
 
-## What it does
+## Step 1. Get Concordance
 
-- Draws a new start screen, activity menu, device menu and button pages.
-- Lets you choose the names, rooms, icons and pages.
-- Lets you decide what each key sends, even to another device.
-- Adds a new device if you have its infrared codes.
-- Leaves your old codes, activities and firmware alone.
+Concordance is a free program that talks to the remote.
 
-## What you need
+### On Windows
 
-- A Harmony 880 and its USB cable.
-- [Node.js](https://nodejs.org) 22.2 or newer. There is nothing else to install.
-- [Concordance](https://github.com/jaymzh/concordance), which reads and writes the remote. This project only makes files.
+1. Open [the Concordance download page](https://sourceforge.net/projects/concordance/files/concordance/1.5/).
+2. Download **concordance-1.5-installer.exe**.
+3. Open it and press **Next** until it's done.
 
-## 1. Back up your remote
+### On a Mac
 
-Plug it in, then run this. On a Mac or on Linux it may need `sudo` in front.
+1. Open **Terminal**. Press <kbd>⌘</kbd> and <kbd>Space</kbd>, type `Terminal`, then press <kbd>Return</kbd>.
+2. Copy this, paste it into Terminal and press <kbd>Return</kbd>. Skip it if you already have Homebrew.
 
-```sh
-concordance --dump-config=backup.EZHex
-node bin/harmony880.js info backup.EZHex
-```
+   ```sh
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
 
-`info` lists your devices and refuses a damaged backup. **Stop here if it shows an error.** Keep a copy of
-`backup.EZHex` somewhere safe, because it's your way back, and always build from this first backup.
+3. Type your Mac's password when it asks. Nothing shows while you type, and that's normal.
+4. When it's done, paste this too and press <kbd>Return</kbd>. Lots of text goes by, and that's fine.
 
-## 2. Make your layout
+   ```sh
+   eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+   brew install autoconf automake hidapi libtool libzip pkgconf
+   export CPATH="$(brew --prefix)/include" LIBRARY_PATH="$(brew --prefix)/lib"
+   git clone https://github.com/jaymzh/concordance.git ~/concordance
+   for part in libconcord concordance; do (cd ~/concordance/$part && mkdir -p m4 && autoreconf --install && ./configure && make && sudo make install) || break; done
+   concordance --version
+   ```
 
-```sh
-node bin/harmony880.js start backup.EZHex my-layout.json
-```
+**You should see** `Concordance 1.5` near the end.
 
-You get a layout with everything that is on your remote. Open it in a text editor, delete what you don't want, and
-rename the rest. [examples/layout.json](examples/layout.json) shows every feature.
+## Step 2. Back up your remote
 
-## 3. Build it
+1. Plug the remote into your computer.
+2. Open **Terminal** on a Mac, or **PowerShell** on Windows. On Windows, press **Start** and type `PowerShell`.
+3. Copy the line for your computer, paste it and press <kbd>Enter</kbd>.
 
-```sh
-node bin/harmony880.js build backup.EZHex my-layout.json new.EZHex
-```
+   **Mac**
 
-This checks the result against your backup and draws every new screen in `new.png`. If a check fails, it writes nothing.
-**Look at the picture before you go on.**
+   ```sh
+   [ -e ~/Downloads/harmony-backup.EZHex ] && echo "You already have a backup" || sudo concordance --dump-config ~/Downloads/harmony-backup.EZHex
+   ```
 
-## 4. Put it on the remote
+   **Windows**
 
-```sh
-concordance --no-web --write-config new.EZHex
-```
+   ```powershell
+   $c = (Get-Item "C:\Program Files*\Concordance\concordance.exe").FullName; $b = "$HOME\Downloads\harmony-backup.EZHex"; if (Test-Path $b) { "You already have a backup" } else { & $c --dump-config $b }
+   ```
 
-Leave the cable in until it says it's done. Then try every button.
+   If your Mac asks to let Terminal into your Downloads, press **Allow**.
 
-## Going back
+4. **You should see** `Success!`, and a file called **harmony-backup** in your Downloads.
+5. Copy that file somewhere safe, like a USB stick.
 
-```sh
-concordance --no-web --write-config backup.EZHex
-```
+## Step 3. Open the page
 
-## The layout file
+1. At the top of this page, press the green **Code** button, then **Download ZIP**.
+2. Open your Downloads and find **harmony-880-new-update-main**.
+3. Unpack it. On a Mac, double-click it. On Windows, right-click it and press **Extract All**.
+4. Open the folder and double-click **index.html**.
 
-| Setting | What it is |
-| --- | --- |
-| `look` | `"night"` (white on black) or `"paper"` (black on white) |
-| `splash` | The start screen: `{ "text": "Hello", "seconds": 2 }`, or `false` for none |
-| `activities` | The activities to show. Leave it empty, `[]`, to go straight to your devices |
-| `devices` | One entry per device, in the order of the menu |
+**You should see** this in your browser:
 
-A device has:
+<img src="docs/images/page-open.png" width="640" alt="The page, asking for your backup">
 
-| Setting | What it is |
-| --- | --- |
-| `name`, `room` | The two lines in the menu. `room` is optional |
-| `title` | The heading on its pages, if it should differ from `name` |
-| `icon` | One of the device icons below |
-| `from` | The device on your remote it takes its keys from: its name, or its number in `info` |
-| `keys` | Keys that should do something else, such as `"Play": { "button": "Play" }`. `null` switches a key off |
-| `otherKeys` | `"same"` keeps the rest as they were, `"off"` switches them off |
-| `pages` | Up to eight buttons a page, left then right, top to bottom. `null` leaves a place empty |
-| `codes`, `codesFile` | Infrared codes for a new device, below |
+Your backup stays on your computer. Nothing is uploaded.
 
-A button has a `label`, an `icon` and a `send`. What a key or button can send:
+## Step 4. Make it yours
 
-| `send` | What it sends |
-| --- | --- |
-| `{ "key": "Vol +" }` | What that key sends now |
-| `{ "button": "Input" }` | What that button on the old screen sends now |
-| `{ "command": 326 }` | The command with that number in `info` |
-| `{ "code": "power" }` | One of the new codes |
+1. Press **Choose file** and pick **harmony-backup**.
+2. Press anything you want to change: a name, a picture, a button.
+3. Press **Next: get my file**.
+4. Press **Download the new file**.
 
-Add `"device": "Amplifier"` to take a key or button from another device.
+<img src="docs/images/page-edit.png" width="640" alt="The page, with the remote on the left and the settings of one button on the right">
 
-![All icons with their names](docs/images/icons.png)
+## Step 5. Put it on your remote
 
-### New devices
+1. Check that the remote is still plugged in.
+2. Copy the line for your computer, paste it like in step 2 and press <kbd>Enter</kbd>.
 
-Leave out `from`, and give the codes one of these ways:
+   **Mac**
 
-```json
-"codes": {
-  "power": { "protocol": "NEC", "address": "04", "command": "08" },
-  "mute": { "frequency": 38000, "timings": [9000, 4500, 562, 562], "repeat": false }
-}
-```
+   ```sh
+   sudo concordance --no-web --write-config "$(ls -t ~/Downloads/harmony-new*.EZHex | head -1)"
+   ```
 
-- **Protocols:** `NEC`, `NECext` and `Samsung32`.
-- **Anything else:** `timings`, in microseconds, on and off taking turns.
-- **Flipper Zero files:** `"codesFile": "lamp.ir"`, next to your layout.
-  [Flipper-IRDB](https://github.com/Lucaslhm/Flipper-IRDB) has thousands.
+   **Windows**
 
-## What it can't do
+   ```powershell
+   $c = (Get-Item "C:\Program Files*\Concordance\concordance.exe").FullName; & $c --no-web --write-config (Get-ChildItem "$HOME\Downloads\harmony-new*.EZHex" | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+   ```
 
-- **Other remotes:** only the 880 is meant to work. The 885 and 880 Pro share its screen, so builds are allowed but less
-  certain. Every other model is refused.
-- **Other languages:** it learns your remote's letters from its English screens. On a remote in another language, use
-  numbers in place of names. This hasn't been tried.
-- **Activities:** it can rename and hide them, but not make or change them. The screens inside an activity, the help and
-  the settings keep their old shape in the new colours.
-- **Background pictures:** they're gone from the menus and dimmed or blacked out elsewhere.
-- **The clock:** always 12 hours, in English.
-- **Learning codes:** it can't record from another remote.
-- **The start screen:** it goes away by a timer, and an 880 runs only two at once. If it ever stays up, press any key.
+3. Wait until you see `Success!`. Don't pull the cable out before that.
+4. Unplug the remote and try your buttons.
 
-## What has been tested
+That's it. Enjoy your new remote!
 
-| | |
-| --- | --- |
-| On a real Harmony 880 | **One**, by its owner, written with Concordance 1.5 on a Mac. It ran an earlier build of this same code, with the activities hidden. Not every key was confirmed |
-| Showing activities, the `paper` look, new devices | Checked in files only, never on a real remote |
-| On public 880 and 885 backups | 13 files, most of them copies of the same few setups, with six layouts each. Every build passed every check |
+## Want your old screens back?
 
-The checks confirm that every old code and key map is unchanged, that every key and button sends what the layout says,
-that every action leads somewhere, and that every screen draws. They use this project's own reader, so a mistake in how
-it understands the format could slip past.
+Plug the remote in and paste this.
+
+**Mac**
 
 ```sh
-npm test                                     # without backups
-HARMONY_BACKUPS=/path/to/backups npm test    # and with yours
+sudo concordance --no-web --write-config ~/Downloads/harmony-backup.EZHex
 ```
 
-**Tried it?** Please open an issue and say how it went. Don't attach your backup, because it holds your setup.
+**Windows**
 
-## How it works
+```powershell
+$c = (Get-Item "C:\Program Files*\Concordance\concordance.exe").FullName; & $c --no-web --write-config "$HOME\Downloads\harmony-backup.EZHex"
+```
 
-A Harmony configuration is a small program: screens, lists of actions, key maps and infrared codes, joined by addresses.
-This project adds its own screens and codes at the end and points the menus at them. Old data stays where it was, except
-that the remaining old screens get new colours in place.
+## Stuck?
 
-## Credits
+- **"concordance: command not found":** step 1 didn't finish, so do it again.
+- **Red words on the page:** they say what's wrong. Nothing on your remote has changed.
+- **Anything else:** [open an issue](../../issues) and say what you saw. Don't attach your backup, because it holds your
+  setup.
 
-- [harmony-explorations](https://github.com/dannybloe/harmony-explorations) by Danny Bloemendaal worked out and wrote
-  down the format. This project's reader is written from that reference.
-- [harmony-decompiler](https://github.com/trelowney/harmony-decompiler) and its contributors shared the backups this was
-  tested on. No code or backup from it is included.
-- [Concordance](https://github.com/jaymzh/concordance) does the reading and writing.
-- [Inter](https://github.com/rsms/inter) by The Inter Project Authors is the typeface.
+---
 
-Written with the help of an AI, Claude.
+Using Linux, or want to know more? See [the details](docs/details.md): what was tested, what it can't do, the command
+line, and credits.
 
-## License
-
-Copyright (C) 2026 the Harmony 880 new look contributors. [GPL-3.0-or-later](LICENSE), except:
-
-- `src/fonts.js` is under the [SIL Open Font License 1.1](LICENSES/Inter-OFL-1.1.txt).
-- The key numbers in `src/config.js` and the status texts in `src/read.js` come from harmony-explorations, under the
-  [MIT license](LICENSES/harmony-explorations-MIT.txt).
-
-This project isn't affiliated with, or endorsed by, Logitech. Logitech and Harmony are trademarks of Logitech, used here
-only to say which remote this is for.
+Free to use and change under the [GPL-3.0-or-later](LICENSE) license, with [a few exceptions](docs/details.md#license).
+Not affiliated with Logitech.

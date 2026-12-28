@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { encode, parseFlipper } from '../src/ir.js';
+import { encode, parseCodes, parseFlipper, protocols } from '../src/ir.js';
 
 const bits = (once, lead) => {
   assert.deepEqual(once.slice(0, 2), lead);
@@ -34,6 +34,10 @@ test('bad codes are refused', () => {
   for (const bad of [
     {},
     { protocol: 'RC5' },
+    { protocol: 'RC7', address: '01', command: '01' },
+    { protocol: 'toString', address: '01', command: '01' },
+    { protocol: 'NECext', address: '01', command: '01' },
+    { pronto: '0000 006D 0022' },
     { protocol: 'NEC', address: 'zz', command: '01' },
     { timings: [1, 2] },
     { frequency: 10, timings: [900, 900] },
@@ -59,7 +63,7 @@ test('a Flipper Zero file is read, and codes in other protocols are left out by 
     '#',
     'name: Other',
     'type: parsed',
-    'protocol: RC6',
+    'protocol: Unheard',
     'address: 04 00 00 00',
     'command: 0C 00 00 00',
   ].join('\n');
@@ -67,4 +71,44 @@ test('a Flipper Zero file is read, and codes in other protocols are left out by 
   assert.deepEqual(Object.keys(codes), ['Power', 'Raw one']);
   assert.deepEqual(skipped, ['Other']);
   assert.deepEqual(codes['Raw one'].timings, [9000, 4500, 562, 562]);
+});
+test('every protocol makes frames that start with a mark, take turns and end in a rest', () => {
+  for (const protocol of protocols) {
+    const code = encode({ protocol, address: '05 00 00 00', command: '0C 00 00 00' });
+    for (const seq of [code.once, code.held, ...(code.second ? [code.second] : [])]) {
+      assert.ok(seq[0] > 0 && seq.at(-1) <= -15000, protocol);
+      assert.ok(
+        seq.every((d, i) => d > 0 === (i % 2 === 0)),
+        protocol,
+      );
+    }
+    assert.equal(!!code.second, /^RC[56]/.test(protocol), protocol);
+  }
+});
+test('RC5 sends start, field, toggle, address and command as half bits of 889 microseconds', () => {
+  const { once, second } = encode({ protocol: 'RC5', address: '05', command: '35' });
+  const levels = (seq) => [
+    0,
+    ...seq.slice(0, -1).flatMap((d) => Array(Math.round(Math.abs(d) / 889)).fill(d > 0 ? 1 : 0)),
+  ];
+  const read = (seq) => {
+    const all = levels(seq);
+    while (all.length < 28) all.push(0);
+    return Array.from({ length: 14 }, (_, i) => all[2 * i + 1]).join('');
+  };
+  assert.equal(read(once), '11000101110101');
+  assert.equal(read(second), '11100101110101');
+});
+test('Sony sends a code three times, command first', () => {
+  const { once, held, period } = encode({ protocol: 'SIRC', address: '01', command: '15' });
+  assert.equal(period, 25000);
+  assert.equal(length(once), 3 * 45000);
+  const bits = Array.from({ length: 12 }, (_, i) => (held[2 + 2 * i] > 900 ? 1 : 0)).join('');
+  assert.equal(bits, '101010010000');
+});
+test('Pronto codes are read, one on a line', () => {
+  const pronto = '0000 006D 0002 0002 0156 00AB 0015 0015 0156 0055 0015 0E40';
+  const { codes } = parseCodes(`Power: ${pronto}\nsomething else\n${pronto}`);
+  assert.deepEqual(Object.keys(codes), ['Power', 'Button 2']);
+  assert.deepEqual(encode(codes.Power).once, [8993, -4497, 552, -552]);
 });

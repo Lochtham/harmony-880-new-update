@@ -5,12 +5,12 @@ import { encode, parseFlipper } from './ir.js';
 import { GLYPHS, hasGlyph, ICONS, textWidth, THEMES } from './ui.js';
 
 const SCAN = Object.fromEntries(Object.entries(KEY_NAMES).map(([scan, name]) => [name.toLowerCase(), +scan]));
-const ROOM = { title: 118, titleWithPages: 98, name: 88, room: 76, label: 58, splash: 122 }; // pixels
+export const ROOM = { title: 118, titleWithPages: 98, name: 88, room: 76, label: 58, splash: 122 }; // pixels
 const FONT = { title: 'title', titleWithPages: 'title', name: 'name', room: 'room', label: 'label', splash: 'splash' };
 const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 /** Shortens a text until it fits its place on the screen, and puts ? where there is no letter to draw. */
-function fit(text, place) {
+export function fit(text, place) {
   let t = [...text].map((ch) => (hasGlyph(FONT[place], ch) ? ch : '?')).join('');
   while (textWidth(FONT[place], t) > ROOM[place]) t = t.slice(0, -1).trimEnd();
   return t;
@@ -83,6 +83,7 @@ export function starterLayout(remote) {
     splash: { text: 'Hello', seconds: 2 },
     activities: remote.activities.map((a, i) => ({
       name: fit(a.name || `Activity ${i + 1}`, 'name'),
+      room: '',
       icon: guess(DEVICE_ICONS, a.name, 'tv'),
       from: from(remote.activities, i),
     })),
@@ -137,6 +138,20 @@ export function resolveLayout(layout, remote, readFile) {
   const list = Array.isArray(layout.devices) ? layout.devices : [];
   if (!list.length) bad('devices', 'at least one is needed');
   if (list.length > 15) bad('devices', 'an 880 takes at most 15');
+  const names = list.map((d, i) => {
+    let named = { ...d.codes };
+    if (d.codesFile) {
+      try {
+        const { codes, skipped } = parseFlipper(readFile(d.codesFile));
+        named = { ...codes, ...named };
+        if (skipped.length) notes.push(`${d.codesFile}: left out ${skipped.join(', ')}, in a protocol not known here`);
+      } catch (e) {
+        bad(`devices[${i}] codesFile`, e.message);
+      }
+    }
+    return named;
+  });
+  const used = list.map(() => []); // only the codes that a key or button uses go on the remote
   const devices = list.map((d, i) => {
     const at = `devices[${i}]${d.name ? ` (${d.name})` : ''}`;
     unknown(at, d, ['name', 'title', 'room', 'icon', 'from', 'otherKeys', 'keys', 'codes', 'codesFile', 'pages']);
@@ -149,25 +164,21 @@ export function resolveLayout(layout, remote, readFile) {
 
     const source =
       d.from === undefined ? undefined : find(`${at} from`, remote.devices, d.from, 'device on the remote');
-    let named = { ...d.codes };
-    if (d.codesFile) {
-      try {
-        const { codes, skipped } = parseFlipper(readFile(d.codesFile));
-        named = { ...codes, ...named };
-        if (skipped.length) notes.push(`${d.codesFile}: left out ${skipped.join(', ')}, in a protocol not known here`);
-      } catch (e) {
-        bad(`${at} codesFile`, e.message);
-      }
-    }
-    const used = []; // only the codes a key or button uses go on the remote
     const resolve = (where, send) => {
       if (typeof send !== 'object' || send === null)
         return void bad(where, 'must be {"key"}, {"button"}, {"command"} or {"code"}');
       unknown(where, send, ['key', 'button', 'command', 'code', 'device']);
       if (send.code !== undefined) {
-        if (!Object.hasOwn(named, send.code)) return void bad(where, `there is no code called "${send.code}"`);
-        if (!used.includes(send.code)) used.push(send.code);
-        return { code: used.indexOf(send.code) };
+        const dev =
+          send.device === undefined
+            ? i
+            : Number.isInteger(send.device)
+              ? send.device - 1
+              : list.findIndex((x) => same(x.name, send.device));
+        if (!list[dev]) return void bad(where, `no device in this layout is called "${send.device}"`);
+        if (!Object.hasOwn(names[dev], send.code)) return void bad(where, `there is no code called "${send.code}"`);
+        if (!used[dev].includes(send.code)) used[dev].push(send.code);
+        return { dev, code: used[dev].indexOf(send.code) };
       }
       if (send.command !== undefined) {
         if (!Number.isInteger(send.command) || !remote.commandOf(send.command))
@@ -216,14 +227,16 @@ export function resolveLayout(layout, remote, readFile) {
         return { label: b.label, icon: b.icon, ref: resolve(where, b.send) };
       });
     });
-    const codes = used.map((name) => {
+    return { name: d.name, title: d.title, room: d.room, icon: d.icon, keys, pages };
+  });
+  devices.forEach((d, i) => {
+    d.codes = used[i].map((name) => {
       try {
-        return encode(named[name]);
+        return encode(names[i][name]);
       } catch (e) {
-        return void bad(`${at} code ${name}`, e.message);
+        return void bad(`devices[${i}] (${d.name}) code ${name}`, e.message);
       }
     });
-    return { name: d.name, title: d.title, room: d.room, icon: d.icon, keys, pages, codes };
   });
 
   const activities = (layout.activities ?? []).map((a, i) => {
